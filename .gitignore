@@ -1,0 +1,20 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Log files
+*.log
+
+# Uploaded images and generated files
+uploads/*
+!uploads/.gitkeep
+
+# Environment variables and secrets
+.env
+
+# VS Code settings
+.vscode/

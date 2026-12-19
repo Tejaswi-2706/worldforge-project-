@@ -1,5 +1,6 @@
 import logging
 import time
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -59,11 +60,13 @@ def health_check():
     }
 
 
+
 @app.post("/upload-image")
 async def upload_image(file: UploadFile = File(...)):
     global current_environment
 
     allowed_types = ["image/jpeg", "image/png"]
+    file_extension = Path(file.filename or "").suffix.lower()
 
     if file.content_type not in allowed_types:
         raise HTTPException(
@@ -71,39 +74,64 @@ async def upload_image(file: UploadFile = File(...)):
             detail="Only JPG and PNG images are allowed"
         )
 
-    file_extension = Path(file.filename or "").suffix.lower()
-
     if file_extension not in [".jpg", ".jpeg", ".png"]:
         raise HTTPException(
             status_code=400,
             detail="Invalid image extension"
         )
 
-    file.file.seek(0, 2)
-    file_size = file.file.tell()
-    file.file.seek(0)
+    try:
+        contents = await file.read()
 
-    if file_size > MAX_IMAGE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Image size must not exceed 5 MB"
-        )
+        if len(contents) > MAX_IMAGE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail="Image size must not exceed 5 MB"
+            )
 
-    unique_name = f"{uuid.uuid4()}{file_extension}"
-    file_path = UPLOAD_DIR / unique_name
+        if not contents:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded image is empty"
+            )
 
-    with file_path.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        try:
+            from io import BytesIO
 
-    current_environment = unique_name
-    logger.info(f"Environment image uploaded: {unique_name}")
+            image = Image.open(BytesIO(contents))
+            image.verify()
 
-    return {
-        "message": "Environment image uploaded successfully",
-        "filename": unique_name,
-        "environment_ready": True,
-        "status": "success"
-    }
+            if image.format not in ["JPEG", "PNG"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail="File must contain a valid JPG or PNG image"
+                )
+
+        except (UnidentifiedImageError, OSError):
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is not a valid image"
+            )
+
+        unique_name = f"{uuid.uuid4()}{file_extension}"
+        file_path = UPLOAD_DIR / unique_name
+
+        file_path.write_bytes(contents)
+
+        current_environment = unique_name
+
+        logger.info(f"Environment image uploaded: {unique_name}")
+
+        return {
+            "message": "Environment image uploaded successfully",
+            "filename": unique_name,
+            "environment_ready": True,
+            "status": "success"
+        }
+
+    finally:
+        await file.close()
+
 
 @app.post("/action")
 def receive_action(request: ActionRequest):

@@ -101,3 +101,25 @@ Integration with the frontend and AI prediction model is a separate pending stag
 ## 9. Project Objective
 
 The objective of WorldForge is to build an interactive simulation system in which actions influence the predicted state of an environment using generative world models.
+## Backend Integration Progress – 21 December 2026
+
+### Completed
+- Implemented FastAPI backend with image upload and validation.
+- Added W/A/S/D action handling.
+- Added simulation start and stop controls.
+- Added simulation status, action history, and statistics endpoints.
+- Tested backend API endpoints using Swagger UI.
+- Verified Member 2's exported latent data: 184 frames with 128-dimensional latent vectors.
+- Reviewed dataset alignment and temporal action sequences for model integration.
+
+### Integration Work in Progress
+- Connecting the backend with the action-conditioned AI world model.
+- Waiting for the final AI model checkpoint and inference interface.
+- Generated-frame prediction and display are pending.
+- Actual FPS measurement and continuous frame generation testing are pending.
+
+### Next Steps
+1. Integrate the trained AI model with FastAPI.
+2. Connect predicted latent vectors to the VAE decoder.
+3. Return generated frames to the React frontend.
+4. Test action controllability and 30 consecutive generated frames.
